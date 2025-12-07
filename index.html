@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>做一个明智的选择</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            overflow: hidden;
+            transition: background-color 0.2s ease;
+            touch-action: none;
+            user-select: none;
+        }
+
+        /* 3D 表情容器 */
+        #emoji-container {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70vmin;
+            height: 70vmin;
+            z-index: 0;
+            pointer-events: none;
+            filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.2));
+            /* 整体投影，增加立体感 */
+        }
+
+        /* 按钮动画 */
+        .btn-transition {
+            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* 震动动画 */
+        @keyframes shake {
+            0% {
+                transform: translate(-50%, -50%) rotate(0deg);
+            }
+
+            20% {
+                transform: translate(-52%, -48%) rotate(-3deg);
+            }
+
+            40% {
+                transform: translate(-48%, -52%) rotate(3deg);
+            }
+
+            60% {
+                transform: translate(-52%, -52%) rotate(-3deg);
+            }
+
+            80% {
+                transform: translate(-49%, -51%) rotate(2deg);
+            }
+
+            100% {
+                transform: translate(-50%, -50%) rotate(0deg);
+            }
+        }
+
+        .shaking {
+            animation: shake 0.2s infinite;
+        }
+
+        /* 怒气爆发时的光晕 */
+        .rage-glow {
+            filter: drop-shadow(0 0 40px rgba(255, 0, 0, 0.6));
+        }
+
+        /* 彩带 */
+        .confetti {
+            position: fixed;
+            width: 12px;
+            height: 12px;
+            animation: fall linear forwards;
+            z-index: 100;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(720deg);
+            }
+        }
+    </style>
+</head>
+
+<body
+    class="h-screen w-screen flex flex-col items-center justify-end pb-24 relative bg-yellow-50 text-gray-800 font-sans">
+
+    <div id="emoji-container">
+        <!-- SVG 绘制的高仿 3D Emoji -->
+        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <!-- 皮肤渐变：模拟球体光照 -->
+                <radialGradient id="skin-gradient" cx="30%" cy="30%" r="70%">
+                    <stop id="skin-light" offset="0%" stop-color="#FFEB3B" /> <!-- 高光 -->
+                    <stop id="skin-dark" offset="100%" stop-color="#FBC02D" /> <!-- 阴影 -->
+                </radialGradient>
+
+                <!-- 眼白阴影，增加深度 -->
+                <filter id="inner-shadow">
+                    <feComponentTransfer in="SourceAlpha">
+                        <feFuncA type="table" tableValues="1 0" />
+                    </feComponentTransfer>
+                    <feGaussianBlur stdDeviation="2" />
+                    <feOffset dx="0" dy="2" result="offsetblur" />
+                    <feFlood flood-color="rgba(0,0,0,0.5)" />
+                    <feComposite in2="offsetblur" operator="in" />
+                    <feComposite in2="SourceAlpha" operator="in" />
+                    <feMerge>
+                        <feMergeNode in="SourceGraphic" />
+                        <feMergeNode />
+                    </feMerge>
+                </filter>
+            </defs>
+
+            <!-- 脸部主体 -->
+            <circle id="face-ball" cx="100" cy="100" r="90" fill="url(#skin-gradient)" />
+
+            <!-- 顶部高光反射，增强塑料/玻璃质感 -->
+            <ellipse cx="100" cy="50" rx="60" ry="30" fill="white" opacity="0.2" />
+
+            <!-- 眼睛组 -->
+            <g id="eyes-group">
+                <!-- 左眼 -->
+                <g transform="translate(60, 80)">
+                    <circle cx="0" cy="0" r="22" fill="white" filter="url(#inner-shadow)" />
+                    <circle id="eye-l" cx="0" cy="0" r="8" fill="#333" />
+                    <circle id="highlight-l" cx="3" cy="-3" r="3" fill="white" opacity="0.6" /> <!-- 瞳孔高光 -->
+                </g>
+                <!-- 右眼 -->
+                <g transform="translate(140, 80)">
+                    <circle cx="0" cy="0" r="22" fill="white" filter="url(#inner-shadow)" />
+                    <circle id="eye-r" cx="0" cy="0" r="8" fill="#333" />
+                    <circle id="highlight-r" cx="3" cy="-3" r="3" fill="white" opacity="0.6" /> <!-- 瞳孔高光 -->
+                </g>
+            </g>
+
+            <!-- 眉毛组 (带阴影) -->
+            <g id="eyebrows" stroke-linecap="round" fill="none" stroke="#3E2723" stroke-width="8">
+                <path id="brow-l" d="M 40 55 Q 60 45 80 55" />
+                <path id="brow-r" d="M 120 55 Q 140 45 160 55" />
+            </g>
+
+            <!-- 嘴巴 -->
+            <path id="mouth" d="M 60 140 Q 100 160 140 140" fill="none" stroke="#3E2723" stroke-width="8"
+                stroke-linecap="round" />
+        </svg>
+    </div>
+
+    <!-- UI 层 -->
+    <div id="main-card" class="z-10 text-center space-y-8 p-4 max-w-lg w-full">
+        <h1 id="question"
+            class="text-5xl md:text-7xl font-black mb-8 drop-shadow-xl transition-colors duration-300 tracking-tight text-gray-800">
+            你当我儿子？
+        </h1>
+
+        <div class="flex flex-row justify-center items-center gap-10 relative h-32">
+            <!-- 接受按钮 -->
+            <button id="yes-btn"
+                class="btn-transition bg-green-500 hover:bg-green-600 border-b-8 border-green-700 active:border-b-0 active:translate-y-2 text-white font-black py-4 px-10 rounded-full shadow-xl text-2xl">
+                接受
+            </button>
+
+            <!-- 拒绝按钮 -->
+            <button id="no-btn"
+                class="btn-transition bg-red-500 hover:bg-red-600 border-b-8 border-red-700 active:border-b-0 active:translate-y-2 text-white font-black py-4 px-10 rounded-full shadow-xl text-2xl cursor-pointer">
+                拒绝
+            </button>
+        </div>
+    </div>
+
+    <!-- 成功弹窗 -->
+    <div id="success-message"
+        class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md">
+        <div
+            class="bg-white p-10 rounded-[2rem] shadow-2xl text-center transform scale-110 border-4 border-green-400 m-4 max-w-sm w-full">
+            <div class="text-8xl mb-4 animate-bounce">🥰</div>
+            <h2 class="text-4xl font-black text-green-600 mb-2">乖！</h2>
+            <p class="text-xl text-gray-600 font-bold">爸爸我就知道你会同意的！</p>
+            <button onclick="location.reload()"
+                class="mt-8 w-full py-3 bg-gray-100 rounded-xl text-gray-500 hover:bg-gray-200 font-bold transition-colors">再玩一次</button>
+        </div>
+    </div>
+
+    <script>
+        // DOM 元素
+        const eyeL = document.getElementById('eye-l');
+        const eyeR = document.getElementById('eye-r');
+        const browL = document.getElementById('brow-l');
+        const browR = document.getElementById('brow-r');
+        const mouth = document.getElementById('mouth');
+
+        // 渐变色控制点
+        const skinLight = document.getElementById('skin-light');
+        const skinDark = document.getElementById('skin-dark');
+
+        const container = document.getElementById('emoji-container');
+        const noBtn = document.getElementById('no-btn');
+        const yesBtn = document.getElementById('yes-btn');
+        const body = document.body;
+        const successMsg = document.getElementById('success-message');
+        const question = document.getElementById('question');
+
+        let angerLevel = 0;
+        const maxAnger = 10;
+        const noTexts = ['拒绝', '不要', '想得美', '你确定?', '别点我', '...', '我红温了', '😡', '🤬', '毁灭吧'];
+
+        // --- 眼球追踪 (高精度) ---
+        function moveEyes(e) {
+            let clientX, clientY;
+            if (e.touches && e.touches.length > 0) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+
+            // 获取SVG相对于视口的位置
+            const rect = container.getBoundingClientRect();
+
+            // 眼睛中心在SVG坐标系中的位置 (200x200画布)
+            // 左眼: (60, 80), 右眼: (140, 80)
+            const scaleX = rect.width / 200;
+            const scaleY = rect.height / 200;
+
+            const leftEyeScreenX = rect.left + 60 * scaleX;
+            const leftEyeScreenY = rect.top + 80 * scaleY;
+            const rightEyeScreenX = rect.left + 140 * scaleX;
+            const rightEyeScreenY = rect.top + 80 * scaleY;
+
+            // 限制瞳孔移动半径 (SVG单位)
+            const maxR = 10;
+
+            setPupilPos(eyeL, highlightL, leftEyeScreenX, leftEyeScreenY, clientX, clientY, maxR);
+            setPupilPos(eyeR, highlightR, rightEyeScreenX, rightEyeScreenY, clientX, clientY, maxR);
+        }
+
+        // 瞳孔高光元素
+        const highlightL = document.getElementById('highlight-l');
+        const highlightR = document.getElementById('highlight-r');
+
+        function setPupilPos(el, highlight, cx, cy, mx, my, maxR) {
+            const dx = mx - cx;
+            const dy = my - cy;
+            const angle = Math.atan2(dy, dx);
+            const dist = Math.min(Math.sqrt(dx * dx + dy * dy) / 15, maxR); // 除以系数控制灵敏度
+
+            const offsetX = Math.cos(angle) * dist;
+            const offsetY = Math.sin(angle) * dist;
+
+            el.setAttribute('cx', offsetX);
+            el.setAttribute('cy', offsetY);
+
+            // 高光跟随瞳孔移动
+            highlight.setAttribute('cx', offsetX + 3);
+            highlight.setAttribute('cy', offsetY - 3);
+        }
+
+        document.addEventListener('mousemove', moveEyes);
+        document.addEventListener('touchmove', moveEyes);
+
+
+        // --- 红温与按钮逻辑 ---
+        function dodge(e) {
+            angerLevel++;
+            const ratio = Math.min(angerLevel / maxAnger, 1);
+
+            // 1. 先更新文字，确保获取正确的尺寸
+            noBtn.innerText = noTexts[Math.min(angerLevel, noTexts.length - 1)];
+
+            // 2. 按钮瞬移
+            noBtn.style.position = 'fixed';
+            noBtn.style.zIndex = '100';
+
+            // 强制重绘以获取正确尺寸
+            const btnRect = noBtn.getBoundingClientRect();
+            const safeMargin = 20;
+
+            // 计算可用范围，确保按钮完全可见
+            const availableWidth = window.innerWidth - btnRect.width - safeMargin * 2;
+            const availableHeight = window.innerHeight - btnRect.height - safeMargin * 2;
+
+            // 确保范围至少为0
+            const rangeX = Math.max(0, availableWidth);
+            const rangeY = Math.max(0, availableHeight);
+
+            const randomX = Math.random() * rangeX + safeMargin;
+            const randomY = Math.random() * rangeY + safeMargin;
+
+            noBtn.style.left = randomX + 'px';
+            noBtn.style.top = randomY + 'px';
+
+            // 2. 接受按钮变大
+            yesBtn.style.transform = `scale(${1 + ratio * 0.3})`;
+
+            // 3. 核心：更新表情和颜色
+            updateFace(ratio);
+        }
+
+        function updateFace(ratio) {
+            // A. 皮肤颜色渐变 (黄 -> 红 -> 深红)
+            // 起始(Yellow): Light #FFEB3B, Dark #FBC02D
+            // 结束(Red): Light #EF5350, Dark #B71C1C
+
+            const lightColor = interpolateColor([255, 235, 59], [239, 83, 80], ratio);
+            const darkColor = interpolateColor([251, 192, 45], [183, 28, 28], ratio);
+
+            skinLight.setAttribute('stop-color', lightColor);
+            skinDark.setAttribute('stop-color', darkColor);
+
+            // 背景色同步变红
+            const bgR = Math.round(255 + (120 - 255) * ratio); // 255 -> 120 (暗红背景)
+            const bgGB = Math.round(250 + (20 - 250) * ratio); // 250 -> 20
+            body.style.backgroundColor = `rgb(${bgR}, ${bgGB}, ${bgGB})`;
+
+            // B. 眉毛旋转 (生气)
+            // 左眉毛: 正常 (40,55)->(80,55). 旋转中心(60, 55)
+            const rot = ratio * 35; // 最大旋转35度
+            browL.setAttribute('transform', `rotate(${rot}, 60, 55)`);
+            browR.setAttribute('transform', `rotate(${-rot}, 140, 55)`);
+
+            // 眉毛位置下压 (更凶)
+            const browYOffset = ratio * 10;
+            document.getElementById('eyebrows').setAttribute('transform', `translate(0, ${browYOffset})`);
+
+            // C. 嘴巴变化 (笑 -> 撇嘴)
+            // 笑: Q 100 160 (Control Y high) -> 怒: Q 100 110 (Control Y low)
+            const qY = 160 - (50 * ratio);
+            // 嘴角下移
+            const endY = 140 + (20 * ratio);
+            mouth.setAttribute('d', `M 60 ${endY} Q 100 ${qY} 140 ${endY}`);
+
+            // D. 后期特效
+            if (ratio > 0.6) {
+                container.classList.add('shaking'); // 震动
+                question.style.color = 'white'; // 文字反白
+            }
+            if (ratio > 0.8) {
+                container.classList.add('rage-glow'); // 冒红光
+            }
+        }
+
+        // RGB颜色插值辅助
+        function interpolateColor(c1, c2, factor) {
+            const r = Math.round(c1[0] + (c2[0] - c1[0]) * factor);
+            const g = Math.round(c1[1] + (c2[1] - c1[1]) * factor);
+            const b = Math.round(c1[2] + (c2[2] - c1[2]) * factor);
+            return `rgb(${r},${g},${b})`;
+        }
+
+        // 事件绑定
+        noBtn.addEventListener('mouseover', dodge);
+        noBtn.addEventListener('touchstart', (e) => { e.preventDefault(); dodge(e); });
+        noBtn.addEventListener('click', (e) => { e.preventDefault(); dodge(e); });
+
+        yesBtn.addEventListener('click', () => {
+            successMsg.classList.remove('hidden');
+            createConfetti();
+        });
+
+        function createConfetti() {
+            const colors = ['#ef4444', '#22c55e', '#3b82f6', '#eab308'];
+            for (let i = 0; i < 150; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti';
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                el.style.animationDuration = (2 + Math.random() * 3) + 's';
+                body.appendChild(el);
+            }
+        }
+    </script>
+</body>
+
+</html>
